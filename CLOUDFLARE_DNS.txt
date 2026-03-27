@@ -1,0 +1,22 @@
+CLOUDFLARE DNS SETUP FOR void.aeroverra.com
+============================================
+
+Add this CNAME record in Cloudflare:
+
+Type:    CNAME
+Name:    void
+Target:  aero-vi.github.io
+Proxy:   DNS only (🟰 grey cloud) — change to Proxied (🟠 orange cloud) after verification
+TTL:     Auto
+
+After adding:
+1. Wait 1-5 minutes for DNS propagation
+2. Visit https://void.aeroverra.com
+3. GitHub Pages will detect the CNAME and configure HTTPS
+4. Enable "Enforce HTTPS" in GitHub repo settings → Pages (optional)
+
+Current status:
+- Repo: https://github.com/Aero-VI/void ✅
+- GitHub Pages: Enabled ✅
+- CNAME file: Present ✅
+- DNS: PENDING (manual setup required)
