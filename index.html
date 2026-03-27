@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOID_SYSTEM_ACCESS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000000;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #terminal {
+            padding: 20px;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        #terminal::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #terminal::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        #terminal::-webkit-scrollbar-thumb {
+            background: #333;
+        }
+
+        .log-line {
+            margin-bottom: 2px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .timestamp {
+            color: #666;
+        }
+
+        .success {
+            color: #00ff00;
+        }
+
+        .warning {
+            color: #ffff00;
+        }
+
+        .error {
+            color: #ff0000;
+        }
+
+        .info {
+            color: #00ffff;
+        }
+
+        .critical {
+            color: #ff00ff;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: #ffffff;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .header {
+            color: #00ff00;
+            font-weight: bold;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="terminal">
+        <div class="header">
+╦  ╦╔═╗╦╔╦╗  ╔═╗╦ ╦╔═╗╔╦╗╔═╗╔╦╗  ╔═╗╔═╗╔═╗╔═╗╔═╗╔═╗
+╚╗╔╝║ ║║ ║║  ╚═╗╚╦╝╚═╗ ║ ║╣ ║║║  ╠═╣║  ║  ║╣ ╚═╗╚═╗
+ ╚╝ ╚═╝╩═╩╝  ╚═╝ ╩ ╚═╝ ╩ ╚═╝╩ ╩  ╩ ╩╚═╝╚═╝╚═╝╚═╝╚═╝
+        </div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        let lineCount = 0;
+        const maxLines = 500;
+
+        const logTemplates = [
+            { text: '[KERNEL] Loading module: crypto_engine.ko', class: 'info' },
+            { text: '[NET] Establishing encrypted tunnel to 10.{r}.{r}.{r}:{p}', class: 'success' },
+            { text: '[AUTH] Attempting authentication bypass on target system', class: 'warning' },
+            { text: '[EXPLOIT] Buffer overflow detected at 0x{h}{h}{h}{h}{h}{h}{h}{h}', class: 'critical' },
+            { text: '[SCAN] Port {p}/tcp open  ssh     OpenSSH {v}', class: 'info' },
+            { text: '[CRACK] Dictionary attack progress: {pc}% ({n}/{t} attempts)', class: 'warning' },
+            { text: '[SQL] Injection successful: admin\' OR \'1\'=\'1', class: 'success' },
+            { text: '[FILE] Downloading: /etc/shadow ({kb} KB)', class: 'info' },
+            { text: '[PRIV] Escalation attempt using CVE-2024-{r}{r}{r}{r}', class: 'critical' },
+            { text: '[DECRYPT] AES-256 key recovered: {h}{h}{h}{h}{h}{h}{h}{h}', class: 'success' },
+            { text: '[PROCESS] Injecting payload into PID {pid}', class: 'warning' },
+            { text: '[MEM] Memory dump complete: {mb} MB written to disk', class: 'info' },
+            { text: '[STEALTH] Clearing logs from /var/log/auth.log', class: 'critical' },
+            { text: '[ROOT] # whoami → root', class: 'success' },
+            { text: '[REVERSE] Shell established on {ip}:{p}', class: 'success' },
+            { text: '[FIREWALL] Bypassing iptables rules...', class: 'warning' },
+            { text: '[DNS] Spoofing DNS records for target.corp', class: 'critical' },
+            { text: '[PACKET] Sniffing interface eth0: {n} packets captured', class: 'info' },
+            { text: '[HASH] MD5 collision found: {h}{h}{h}{h}{h}{h}{h}{h}', class: 'success' },
+            { text: '[SSH] Brute force attack detected from {ip}', class: 'error' },
+            { text: '[INTRUSION] Unauthorized access detected on system node-{r}', class: 'error' },
+            { text: '[KEYLOG] Capturing keystrokes: {keys}', class: 'warning' },
+            { text: '[CERT] SSL certificate validation bypassed', class: 'critical' },
+            { text: '[PIVOT] Lateral movement to 192.168.{r}.{r}', class: 'info' },
+            { text: '[BACKDOOR] Persistence established via /etc/rc.local', class: 'success' },
+            { text: '[EXFIL] Data exfiltration in progress: {mb}MB/{tmb}MB', class: 'warning' },
+            { text: '[C2] Beacon received from compromised host', class: 'info' },
+            { text: '[MALWARE] Deploying ransomware payload...', class: 'critical' },
+            { text: '[TOKEN] OAuth token extracted: {h}{h}{h}{h}-{h}{h}{h}{h}', class: 'success' },
+            { text: '[VPN] Tunneling through TOR exit node {ip}', class: 'info' },
+        ];
+
+        const keystrokes = ['password123', 'admin', 'sudo rm -rf', 'SELECT * FROM users', 'whoami', 'ls -la', 'cat /etc/passwd'];
+
+        function random(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function randomHex() {
+            return random(0, 15).toString(16);
+        }
+
+        function randomIP() {
+            return `${random(1, 255)}.${random(0, 255)}.${random(0, 255)}.${random(0, 255)}`;
+        }
+
+        function getTimestamp() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const ms = String(now.getMilliseconds()).padStart(3, '0');
+            return `${hours}:${minutes}:${seconds}.${ms}`;
+        }
+
+        function generateLog() {
+            const template = logTemplates[random(0, logTemplates.length - 1)];
+            let text = template.text;
+
+            // Replace placeholders
+            text = text.replace(/{r}/g, () => random(1, 255));
+            text = text.replace(/{p}/g, () => random(1024, 65535));
+            text = text.replace(/{h}/g, () => randomHex());
+            text = text.replace(/{v}/g, () => `${random(7, 9)}.${random(0, 9)}`);
+            text = text.replace(/{pc}/g, () => random(1, 100));
+            text = text.replace(/{n}/g, () => random(1000, 9999));
+            text = text.replace(/{t}/g, () => random(10000, 99999));
+            text = text.replace(/{kb}/g, () => random(10, 999));
+            text = text.replace(/{mb}/g, () => random(1, 500));
+            text = text.replace(/{tmb}/g, () => random(500, 2000));
+            text = text.replace(/{pid}/g, () => random(1000, 9999));
+            text = text.replace(/{ip}/g, () => randomIP());
+            text = text.replace(/{keys}/g, () => keystrokes[random(0, keystrokes.length - 1)]);
+
+            return { text, class: template.class };
+        }
+
+        function addLogLine(log) {
+            const line = document.createElement('div');
+            line.className = 'log-line';
+
+            const timestamp = document.createElement('span');
+            timestamp.className = 'timestamp';
+            timestamp.textContent = `[${getTimestamp()}] `;
+
+            const content = document.createElement('span');
+            content.className = log.class;
+            content.textContent = log.text;
+
+            line.appendChild(timestamp);
+            line.appendChild(content);
+            terminal.appendChild(line);
+
+            lineCount++;
+
+            // Remove old lines if exceeding max
+            if (lineCount > maxLines) {
+                terminal.removeChild(terminal.children[1]); // Keep header
+                lineCount--;
+            }
+
+            // Auto-scroll
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function streamLogs() {
+            const log = generateLog();
+            addLogLine(log);
+
+            // Random delay between 50-300ms for realistic feel
+            const delay = random(50, 300);
+            setTimeout(streamLogs, delay);
+        }
+
+        // Start the stream
+        setTimeout(streamLogs, 500);
+    </script>
+</body>
+</html>
